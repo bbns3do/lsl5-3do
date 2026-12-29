@@ -1,0 +1,7 @@
+CC=gcc
+CFLAGS = -std=c89 -Wall -Wno-long-long -Wno-format -g -O1 -Werror=declaration-after-statement
+SRC=src/util.c src/res.c src/gfx.c src/vm.c src/kernel.c src/sound.c src/fileio.c src/savegame.c src/avoidpath.c src/memmgr.c src/lzrc.c
+lsl5: $(SRC) host/main_host.c host/plat_host.c src/*.h
+	$(CC) $(CFLAGS) -o build/lsl5 $(SRC) host/main_host.c host/plat_host.c
+picdump: $(SRC) host/picdump.c host/plat_host.c
+	$(CC) $(CFLAGS) -o build/picdump src/res.c src/gfx.c host/picdump.c host/plat_host.c

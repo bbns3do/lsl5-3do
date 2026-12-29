@@ -1,0 +1,33 @@
+diff --git a/libopera/opera_cdrom.c b/libopera/opera_cdrom.c
+index f3e87ab..be1d403 100644
+--- a/libopera/opera_cdrom.c
++++ b/libopera/opera_cdrom.c
+@@ -3688,6 +3688,28 @@ cdrom_cmd_read_data(cdrom_device_t *cd_)
+       cd_->data_idx = 0;
+       g_CDROM_STATE.data.read_status_pending = true;
+       cdrom_data_schedule_start(cd_,continuous_read);
++      /* optional seek-time emulation: OPERA_SEEKMS=<ms> charges a seek to
++         any data read that doesn't continue where the last one ended */
++      if(cd_->read_sector_size != CDROM_DA)
++        {
++          static int seek_ms = -1;
++          static uint32_t last_end = 0xFFFFFFFF;
++          if(seek_ms < 0)
++            {
++              const char *e = getenv("OPERA_SEEKMS");
++              seek_ms = e ? atoi(e) : 0;
++            }
++          if(seek_ms > 0 && cd_->current_sector != last_end)
++            {
++              uint32_t d = (cd_->current_sector > last_end) ? cd_->current_sector - last_end : last_end - cd_->current_sector;
++              /* short hops are cheaper: scale 1/3..1 of the full seek */
++              uint64_t ms = (d < 64) ? (uint64_t)seek_ms / 3 : (uint64_t)seek_ms;
++              g_CDROM_STATE.data.next_ready_cycle += ms * opera_clock_cpu_get_freq() / 1000;
++              if(getenv("OPERA_SEEKLOG"))
++                fprintf(stderr,"SEEK %u -> %u (%u blk) %ums\n",last_end,cd_->current_sector,cd_->blocks_requested,(unsigned)ms);
++            }
++          last_end = cd_->current_sector + cd_->blocks_requested;
++        }
+       cd_->poll &= ~POLST;
+       cd_->poll &= ~POLDT;
+       if(cd_->read_sector_size != CDROM_DA)
